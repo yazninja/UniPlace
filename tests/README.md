@@ -10,7 +10,8 @@ test case it implements (`docs/test-cases.md`) and the requirement ID it checks.
 | --- | --- | --- | --- | --- |
 | Vendor tests + QA regression tests | Unit and service integration (white-box) | Branch and statement checks, BVA, EP, decision tables, state transitions | `portal/src/test` | `cd portal && ./mvnw test` |
 | QA known-defect tests | Service and web layer (white-box) | Requirement-based oracles that fail on confirmed defects | `portal/src/test`, tag `known-defect` | `cd portal && ./mvnw test -Dqa.defects -Dmaven.test.failure.ignore=true` |
-| Engine API tests | API (black-box) against the real Engine | EP, BVA, negative tests against `engine/openapi.yaml` | `portal/src/test/java/com/halcyon/uniplace/engine/EngineApiTest.java` | Start the Engine (below), then `cd portal && ./mvnw test -Dtest=EngineApiTest` |
+| Engine API tests | API (black-box) against the real Engine | EP, BVA, decision tables, negative tests against `engine/openapi.yaml` | `portal/src/test/java/com/halcyon/uniplace/engine/EngineApiTest.java`, `EngineContractQaTest.java` | Start the Engine (below), then `cd portal && ./mvnw test -Dtest='Engine*Test'` |
+| Engine performance | Non-functional (PERF-02) | Latency percentiles over 20 requests | `tests/api/engine_perf.py` | Start the Engine, then `python3 tests/api/engine_perf.py` |
 | AI Assistant evaluation | AI / integration | Repeated runs against properties that must always hold | `tests/ai-eval/` | See `tests/ai-eval/README.md` |
 
 ## 1. Portal tests (default run, also run by CI)
@@ -58,6 +59,23 @@ is still written.
 | `ModuleBSecurityQaTest.otherCompanyUpdateDenied` (TC-SEC-B02) | POS-05, SEC-05 | Another company's posting can be overwritten |
 | `ModuleBSecurityQaTest.companyNameEscapedOnPostingList` (TC-SEC-B03) | SEC-07 | Stored XSS through the company name |
 
+Engine known-defect tests (`EngineContractQaTest`, need the Engine running; skipped otherwise):
+
+| Test | Requirement | Defect |
+| --- | --- | --- |
+| `gpaEqualToMinimumIsEligible` (TC-ENG-101) | APP-04 | GPA equal to the minimum refused (#42) |
+| `outOfDomainValuesAreRejected` (TC-ENG-102) | REL-02 | GPA 4.01, −0.01 and unknown standing evaluated (#43) |
+| `wrongTypeIsA400Not500` (TC-ENG-103) | REL-02 | HTTP 500 for a text GPA (#44) |
+| `emptyNiceToHaveListAddsNothing` (TC-ENG-104) | APP-04 | +30 points without nice-to-have skills (#45) |
+| `gpaBreaksScoreTiesDescending` (TC-ENG-105) | APP-09 | Lower GPA ranked first (#46) |
+| `aboveCutHoldsExactlySeatsIds` (TC-ENG-106) | APP-09 | aboveCut holds seats + 1 ids (#52) |
+| `rank200WithinPerformanceBudget` (TC-ENG-107) | PERF-02 | Ranking 200 candidates ≈ 0.94 s (#47) |
+| `interviewMustEndByEighteen` (TC-ENG-108) | INT-02 | 18:01 end accepted (#48) |
+| `caseAndSpacesIgnored` (TC-ENG-109) | APP-04 | Case and spaces not ignored (#50) |
+| `twoHourInterviewIsValid` (TC-ENG-118) | INT-01 | 120 minutes refused (#2) |
+| `backToBackIsNotAnOverlap` (TC-ENG-119) | INT-03 | Back-to-back refused (#4) |
+| `transportAndCap` (TC-ENG-122) | OFF-05 | Transport at 30 h and cap missing (#9) |
+
 The issue numbers for each row are in the **Issue** column of `docs/test-cases.md`.
 
 ## 3. Engine API tests (black-box)
@@ -65,11 +83,14 @@ The issue numbers for each row are in the **Issue** column of `docs/test-cases.m
 ```bash
 java -jar engine/uniplace-engine.jar          # terminal 1, from the repository root (or ./start.sh)
 curl http://127.0.0.1:8081/api/v1/health      # expect {"status":"UP","version":"1.0.0"}
-cd portal && ./mvnw test -Dtest=EngineApiTest # terminal 2
+cd portal && ./mvnw test -Dtest='Engine*Test' # terminal 2: passing contract tests + Yazle's ENG cases
+cd portal && ./mvnw test -Dqa.defects -Dtest=EngineContractQaTest -Dmaven.test.failure.ignore=true  # known defects
+python3 tests/api/engine_perf.py              # PERF-02 latency; writes tests/api/results/perf-<time>.md
 ```
 
-The tests call the real Engine over HTTP; nothing is mocked. ENG-05 and ENG-12 fail on the vendor's Engine by
-design (see `docs/test-cases.md`).
+The tests call the real Engine over HTTP; nothing is mocked. ENG-05 and ENG-12 (`EngineApiTest`) fail on the
+vendor's Engine by design (#50, #51). `EngineContractQaTest` holds 25 designed cases (TC-ENG-101 to TC-ENG-124);
+with the Engine running, its default run passes 40 test invocations and its known-defect run fails 14 as designed.
 
 ## 4. Reproducing defects on the running system
 
@@ -86,4 +107,7 @@ then follows the numbered steps in the issue. Dates in the issues are relative t
 | Date | Command | Tests | Passed | Failed | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 01/12/2026 | `./mvnw test` (Engine running) | 189 | 187 | 2 | Vendor suite (147) + QA tests; the 2 failures are ENG-05 and ENG-12 in `EngineApiTest` (Engine defects). With the Engine stopped, the 3 Engine tests are skipped |
-| 01/12/2026 | `./mvnw test -Dqa.defects -Dmaven.test.failure.ignore=true` | 12 | 0 | 12 | All known-defect tests fail as designed |
+| 01/12/2026 | `./mvnw test -Dqa.defects -Dmaven.test.failure.ignore=true` | 12 | 0 | 12 | All Portal known-defect tests fail as designed (run before the Engine contract tests were added) |
+| 01/12/2026 | `./mvnw test -Dtest=EngineContractQaTest` (Engine running) | 40 | 40 | 0 | Passing contract cases |
+| 01/12/2026 | `./mvnw test -Dqa.defects -Dtest=EngineContractQaTest -Dmaven.test.failure.ignore=true` | 14 | 0 | 14 | Engine known-defect tests fail as designed |
+| 01/12/2026 | `python3 tests/api/engine_perf.py` | 3 cases | 2 | 1 | Rank 200: p95 1,091 ms (limit 500); rank 500: 22.1 s |

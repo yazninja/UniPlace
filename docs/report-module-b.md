@@ -163,3 +163,47 @@ AI (Claude Code) was used to read code against the requirements, draft issues, a
 Every output was checked on the running system before it was kept; three AI errors were caught that way (a wrong
 test-case count, reproduction steps that depended on an earlier scenario, and a stub that logged empty requests).
 Details and the kept/changed/rejected record are in `docs/ai-usage-log.md`.
+
+# Final report input: Engine API (black-box), extension by Deema
+
+## Q3. Engine test design and execution
+
+- 25 designed cases (TC-ENG-101 to TC-ENG-125, `docs/test-cases.md` section 1.1) on top of Yazle's 3, covering
+  all five endpoints: boundary values (GPA, credits, document sizes, transcript days, durations, working hours,
+  seats, started weeks), equivalence partitions (skill spelling, nice-to-have list, invalid classes), decision
+  tables (ranking keys, standing × prior internships) and a latency test (PERF-02).
+- `EngineContractQaTest` runs against the real Engine (no mocks); 12 cases pass, 13 fail as known defects.
+- Performance: eligibility and match p95 ≈ 1 ms; ranking 200 candidates p95 ≈ 940–1,090 ms (limit 500 ms);
+  500 candidates ≈ 22 s.
+
+## Q4. Engine defects found in this extension
+
+| Issue | Title | Severity | Requirement |
+| --- | --- | --- | --- |
+| #42 | GPA equal to the minimum refused | Major | APP-04 |
+| #43 | Out-of-domain GPA and unknown standing evaluated instead of 400 | Major | REL-02 |
+| #44 | HTTP 500 for a text GPA | Major | REL-02 |
+| #45 | +30 points when a posting has no nice-to-have skills | Major | APP-04 |
+| #46 | Lower GPA ranked first on equal scores | Major | APP-09 |
+| #47 | Ranking 200 candidates ≈ 0.94 s p95; 500 candidates 21.8 s | Major | PERF-02 |
+| #48 | Interview ending 18:01 accepted | Major | INT-02 |
+| #49 | Public holidays required but absent from contract and Settings (specification) | Minor | INT-02 |
+| #52 | aboveCut holds seats + 1 ids | Major | APP-09 |
+| #53 | Portal ranks against total seats, not seats still free | Major | APP-09 |
+| #50 | Case and spaces not ignored in skills (Yazle's ENG-05) | Major | APP-04 |
+| #51 | Transcript refused on day 180 (Yazle's ENG-12) | Major | STU-04 |
+
+## Q5. Root causes (Engine)
+
+- **Boundary operators** (#42, #48, #51, #52, and Ronna's #2, #4, #9): strict vs non-strict comparisons at every
+  documented boundary. *Recommendation:* a contract test suite with one case per boundary (`EngineContractQaTest`)
+  in the vendor's build; P1 for #42 and #51, which refuse eligible students.
+- **Formula and ordering slips** (#45, #46, #50): a missing guard for an empty list, a reversed comparator, and no
+  normalisation of skill strings. *Recommendation:* P1; property-based tests of the score formula and of each
+  ranking key.
+- **Input validation incomplete** (#43, #44): some fields are range- and type-checked, others not.
+  *Recommendation:* P2; validate every field from the OpenAPI schema (generated validators) before evaluation.
+- **Algorithmic complexity** (#47): ranking time grows super-linearly. *Recommendation:* P2; a single sort with a
+  composite comparator (O(n log n)) and a latency test in CI.
+- **Integration and specification** (#53, #49): the Portal sends total seats; the holiday rule has no home.
+  *Recommendation:* send `seatsLeft()`; the coordinator decides where the holiday list lives.
