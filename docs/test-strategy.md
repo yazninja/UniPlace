@@ -102,3 +102,9 @@ kept output and rejected output.
 - **2026-12-01 (Deema):** Added a requirements testability review to the Module B process (POS-07 "recently",
   NOT-04 vs OFF-02). Why: the Rubric counts specification defects, and an ambiguous requirement cannot give a test
   oracle.
+- **2026-12-01 (Deema):** Took over the AI Assistant (AI-01 to AI-11), which had no owner in the team. Added a
+  *stub provider* (test double) as a new tool, alongside the real-model runs. Why: what the Portal sends to the
+  provider, and what it does with invalid or slow answers, cannot be observed or controlled with a real model;
+  the stub makes those checks deterministic, free and reproducible by a grader without a key. Real-model runs
+  were limited to the properties only a model shows (AI-04, AI-09), with the experiment's decision criterion
+  committed before the first run (`tests/ai-eval/README.md`).
