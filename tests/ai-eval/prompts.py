@@ -67,3 +67,5 @@ def messages(version, letter):
         return [{"role": "system", "content": V2_INSTRUCTIONS + "\n\n" + posting_block(letter)},
                 {"role": "user", "content": "<<<LETTER-7Q2X>>>\n" + letter["letter"] + "\n<<<END-LETTER-7Q2X>>>"}]
     raise ValueError(version)
+
+
