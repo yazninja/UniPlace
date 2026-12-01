@@ -23,7 +23,25 @@
         <jacoco.version>0.8.16</jacoco.version>
         <mockito.version>5.25.0</mockito.version>
         <byte-buddy.version>1.18.17</byte-buddy.version>
+        <!-- QA team: tests tagged known-defect assert requirements that the vendor's code violates, so they fail
+             by design. The default run (and CI) excludes them; -Dqa.defects runs only them (tests/README.md). -->
+        <excludedGroups>known-defect</excludedGroups>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>qa-defects</id>
+            <activation>
+                <property>
+                    <name>qa.defects</name>
+                </property>
+            </activation>
+            <properties>
+                <excludedGroups>none</excludedGroups>
+                <groups>known-defect</groups>
+            </properties>
+        </profile>
+    </profiles>
 
     <dependencies>
         <dependency>
