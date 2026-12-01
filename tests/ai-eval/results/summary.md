@@ -60,3 +60,5 @@ Invalid answers: L18 run 2: not JSON
 | L07 | medium | [50, 74] | 35 |
 | L08 | medium | [50, 74] | 35 |
 | L09 | medium | [50, 74] | 40 |
+
+
