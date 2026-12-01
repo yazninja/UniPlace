@@ -4,7 +4,6 @@ Every command below runs from a fresh clone. Use a JDK 17 (Java 21 also works); 
 `.\mvnw.cmd` and `./start.sh` with `.\start.cmd`. Every test names, in its display name or Javadoc, the designed
 test case it implements (`docs/test-cases.md`) and the requirement ID it checks.
 
-
 ## Suites at a glance
 
 | Suite | Level | Technique | Location | Command |

@@ -204,6 +204,3 @@ key `stub-key-not-real`, model `stub-model`. Real-model cases: `OPENROUTER_API_K
 | AI-09 | TC-AI-011 | #40 |
 | AI-10 | TC-AI-002 | #38 |
 | AI-11 | TC-AI-003 | #39 |
-
-
-

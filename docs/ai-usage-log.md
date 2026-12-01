@@ -33,5 +33,3 @@ running system, and every expected value comes from the Requirements, not from t
 Assistant, the stub turned untestable behaviour (what is sent, what happens on bad or slow answers) into
 deterministic tests; real-model runs were kept for the properties that only a model can show (consistency,
 injection), with the decision criterion committed before the runs so the results could not shape it.
-
-

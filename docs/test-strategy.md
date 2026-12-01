@@ -108,5 +108,3 @@ kept output and rejected output.
   the stub makes those checks deterministic, free and reproducible by a grader without a key. Real-model runs
   were limited to the properties only a model shows (AI-04, AI-09), with the experiment's decision criterion
   committed before the first run (`tests/ai-eval/README.md`).
-
-

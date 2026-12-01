@@ -163,5 +163,3 @@ AI (Claude Code) was used to read code against the requirements, draft issues, a
 Every output was checked on the running system before it was kept; three AI errors were caught that way (a wrong
 test-case count, reproduction steps that depended on an earlier scenario, and a stub that logged empty requests).
 Details and the kept/changed/rejected record are in `docs/ai-usage-log.md`.
-
-
