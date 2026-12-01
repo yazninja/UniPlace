@@ -97,3 +97,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print(f"Stub AI provider on http://127.0.0.1:{PORT} (requests logged to {LOG})")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+
+
