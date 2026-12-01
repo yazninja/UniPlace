@@ -108,3 +108,9 @@ kept output and rejected output.
   the stub makes those checks deterministic, free and reproducible by a grader without a key. Real-model runs
   were limited to the properties only a model shows (AI-04, AI-09), with the experiment's decision criterion
   committed before the first run (`tests/ai-eval/README.md`).
+- **2026-12-01 (Deema; Yazle remains the module owner):** Extended the Engine API module from 3 to 28 designed
+  cases (`EngineContractQaTest`, TC-ENG-101 to TC-ENG-125) to meet the minimum of 10 per primary module and to cover
+  all five endpoints. Changes in approach: (1) one partition or boundary per case, so a failing case isolates one
+  rule (this split Yazle's ENG-05 result into two separate defects, #45 and #50); (2) added a performance check
+  (PERF-02, `tests/api/engine_perf.py`), because latency is only visible at the API level; (3) cross-checked the
+  Engine contract against the Requirements, which exposed a specification gap (public holidays, #49).
