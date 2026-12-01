@@ -159,7 +159,7 @@ helper exists), #37 (default model name hard-coded), #40 (temperature 1.3 for a 
 
 ## Use of AI in our own work (Deema)
 
-AI (Claude Code) was used to read code against the requirements, draft issues, and write test scaffolding.
+An AI coding assistant (recorded in `docs/ai-usage-log.md`) was used to read code against the requirements, draft issues, and write test scaffolding.
 Every output was checked on the running system before it was kept; three AI errors were caught that way (a wrong
 test-case count, reproduction steps that depended on an earlier scenario, and a stub that logged empty requests).
 Details and the kept/changed/rejected record are in `docs/ai-usage-log.md`.
