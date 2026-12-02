@@ -111,3 +111,13 @@ then follows the numbered steps in the issue. Dates in the issues are relative t
 | 01/12/2026 | `./mvnw test -Dtest=EngineContractQaTest` (Engine running) | 40 | 40 | 0 | Passing contract cases |
 | 01/12/2026 | `./mvnw test -Dqa.defects -Dtest=EngineContractQaTest -Dmaven.test.failure.ignore=true` | 14 | 0 | 14 | Engine known-defect tests fail as designed |
 | 01/12/2026 | `python3 tests/api/engine_perf.py` | 3 cases | 2 | 1 | Rank 200: p95 1,091 ms (limit 500); rank 500: 22.1 s |
+
+# UniPlace Test Suites
+
+- **Owner:** Ronna (`track-ronna-interviews-offers`)
+- **Requirements:** JDK 17 or 21 (`JAVA_HOME` set), Python 3 (`pytest`, `requests`), optional `k6`
+
+## Start System (Reset Data)
+
+```powershell
+.\start.cmd --reset
