@@ -2,7 +2,7 @@
 
 - **Course:** INFS4202 — Software Testing & Quality Assurance (Fall 2026)
 - **System Under Test (SUT):** UniPlace Internship & Placement Portal (Spring Boot / H2, port `8080`) + Matching & Compliance Engine (`uniplace-engine.jar`, port `8081`) + AI Assistant
-- **Owner:** Ronna (`track-ronna-interviews-offers`) in coordination with Sahar, Ameera, and Farah
+- **Owner:** Ronna (`track-ronna-interviews-offers`)
 - **Last Updated:** 29/11/2026
 
 ## 1. System Model Summary
