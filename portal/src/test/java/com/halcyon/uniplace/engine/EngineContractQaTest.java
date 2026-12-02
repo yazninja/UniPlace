@@ -318,6 +318,54 @@ class EngineContractQaTest {
         assertEquals(10000.00, total("4900", "2027-01-01", "2027-02-28", 40, 0), 0.001, "4,900 + 300 capped to 5,000");
     }
 
+    @ParameterizedTest(name = "TC-MB-OFF-01 {0} to {1}: one calendar month = 3000.00")
+    @CsvSource({"2027-01-29,2027-02-28", "2027-01-30,2027-02-28", "2027-01-31,2027-02-28",
+            "2027-03-31,2027-04-30", "2027-05-31,2027-06-30",
+            "2027-08-31,2027-09-30", "2027-10-31,2027-11-30"})
+    @Tag("known-defect")
+    @DisplayName("TC-MB-OFF-01 OFF-05 a month ends on the last day of a shorter next month (defect #66: +1 day)")
+    void monthEndIsExactlyOneMonth(String start, String end) throws Exception {
+        assertEquals(3000.00, total("3000", start, end, 20, 0), 0.001, start + " to " + end);
+    }
+
+    @Test
+    @Tag("known-defect")
+    @DisplayName("TC-MB-OFF-02 OFF-05 the statement label multiplies to the printed amount (defect #67)")
+    void statementLabelMultipliesToAmount() throws Exception {
+        JsonNode base = post("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-31","endDate":"2027-02-27","weeklyHours":20,"lateDays":0}""")
+                .path("lines").get(0);
+        java.util.regex.Matcher shown = java.util.regex.Pattern.compile("\\(([\\d.]+) months x ([\\d.]+)\\)")
+                .matcher(base.path("label").asText());
+        assertTrue(shown.find(), base.toString());
+        double product = Math.round(Double.parseDouble(shown.group(1)) * Double.parseDouble(shown.group(2)) * 100) / 100.0;
+        assertEquals(base.path("amount").asDouble(), product, 0.001, base.toString());
+        String wholeMonth = post("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-01","endDate":"2027-01-31","weeklyHours":20,"lateDays":0}""")
+                .path("lines").get(0).path("label").asText();
+        assertFalse(wholeMonth.contains("(1 months"), wholeMonth);
+    }
+
+    @Test
+    @Tag("known-defect")
+    @DisplayName("TC-MB-REL-01 REL-02 every value the contract permits is accepted (defect #68: undocumented 400)")
+    void contractPermittedValuesAreAccepted() throws Exception {
+        assertEquals(200, postRaw("/eligibility", eligibility("3.00", 60, "GOOD", 101, DOCS)).statusCode(),
+                "priorInternships has no maximum in openapi.yaml");
+        assertEquals(200, postRaw("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-01","endDate":"2027-01-31","weeklyHours":20,"lateDays":0,
+                 "penaltyRate":1.01}""").statusCode(), "penaltyRate has no bounds in openapi.yaml");
+        assertEquals(200, postRaw("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-01","endDate":"2027-01-31","weeklyHours":20,"lateDays":0,
+                 "transportSupplement":5001}""").statusCode(), "transportSupplement has no bounds in openapi.yaml");
+        assertEquals(200, postRaw("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-01","endDate":"2027-01-31","weeklyHours":20,"lateDays":0,
+                 "monthlyCap":100001}""").statusCode(), "monthlyCap has no bounds in openapi.yaml");
+        assertEquals(200, postRaw("/allowance", """
+                {"monthlyAllowance":3000,"startDate":"2027-01-01","endDate":"2027-01-31","weeklyHours":20,"lateDays":0,
+                 "penaltyCap":1.01}""").statusCode(), "penaltyCap has no bounds in openapi.yaml");
+    }
+
     // ------------------------------------------------------------------ errors
 
     @ParameterizedTest(name = "TC-ENG-123 {0} with {1} -> 400 field {2}")

@@ -106,8 +106,10 @@ python3 tests/api/engine_perf.py              # PERF-02 latency; writes tests/ap
 ```
 
 The tests call the real Engine over HTTP; nothing is mocked. ENG-05 and ENG-12 (`EngineApiTest`) fail on the
-vendor's Engine by design (#50, #51). `EngineContractQaTest` holds 25 designed cases (TC-ENG-101 to TC-ENG-124);
-with the Engine running, its default run passes 40 test invocations and its known-defect run fails 14 as designed.
+vendor's Engine by design (#50, #51). `EngineContractQaTest` holds the Engine contract cases (TC-ENG-101 to
+TC-ENG-124) plus TC-MB-OFF-01, TC-MB-OFF-02 and TC-MB-REL-01 (#66–#68); with the Engine running, its default
+run passes 40 test invocations and its known-defect run runs 23, failing 22 as designed
+(`rank200WithinPerformanceBudget`, #47, now passes).
 
 ## 4. Reproducing defects on the running system
 
@@ -131,6 +133,8 @@ then follows the numbered steps in the issue. Dates in the issues are relative t
 | 02/12/2026 | `./mvnw test -Dtest='ModuleA*'` | 9 | 9 | 0 | Module A passing cases (6 service, 3 web) |
 | 02/12/2026 | `./mvnw test -Dqa.defects -Dtest='ModuleA*' -Dmaven.test.failure.ignore=true` | 11 | 0 | 11 | Module A known-defect tests fail as designed (4 service, 7 web) |
 | 02/12/2026 | `./mvnw test` (Engine running) | 238 | 236 | 2 | Whole suite including Module A; the 2 failures are still ENG-05 and ENG-12 in `EngineApiTest` (Engine defects #50 and #51) |
+| 02/12/2026 | `./mvnw test -Dtest=EngineContractQaTest` (Engine running) | 40 | 40 | 0 | Passing contract cases |
+| 02/12/2026 | `./mvnw test -Dqa.defects -Dtest=EngineContractQaTest -Dmaven.test.failure.ignore=true` | 23 | 1 | 22 | 22 known-defect cases fail as designed; `rank200WithinPerformanceBudget` (#47) now passes |
 
 # UniPlace Test Suites
 
