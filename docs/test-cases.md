@@ -11,6 +11,7 @@ are in `tests/README.md`.
 | [2](#2-module-b-companies-postings-and-applications) | Module B: Companies, Postings and Applications | COM, POS, APP, with SEC-05, SEC-07, USA-01, USA-05, USA-06, PERF-01 | Deema Shaath |
 | 3 | Module C: Interviews, Offers, Notifications and Administration | INT, OFF, NOT, ADM, with PERF and USA | Ronna Anjela R. Canaria (`docs/ron-test-cases-module-c.md`) |
 | [4](#4-ai-assistant) | AI Assistant (additional module) | AI-01 to AI-11, REL-03 | Deema Shaath |
+| [5](#5-module-a-users-and-students) | Module A: Users and Students | USR-02 to USR-05, STU-01 to STU-04, with SEC-01 to SEC-06 | Erin Chavez |
 
 **Status values:** *Pass*: the observed result equals the expected result. *Fail*: it does not, and the
 defect is reported in the linked issue. *Blocked*: the case could not run.
@@ -241,6 +242,82 @@ key `stub-key-not-real`, model `stub-model`. Real-model cases: `OPENROUTER_API_K
 | AI-09 | TC-AI-011 | #40 |
 | AI-10 | TC-AI-002 | #38 |
 | AI-11 | TC-AI-003 | #39 |
+
+## 5. Module A: Users and Students
+
+**Why this module.** It holds the rules about who may log in and what each role may see or change: passwords,
+lock-out, sessions, ownership of records (USR), the student record and its derived standing (STU), and the documents
+that the eligibility check relies on. A defect here either lets the wrong person in or reach another person's data,
+or makes the Portal decide with wrong student data, so it feeds every other module. The source is available, so
+the module is tested white-box at service and web level and confirmed black-box on the running system.
+
+**Coverage by technique and type.** 22 test cases: 16 functional and 6 non-functional (security and configuration).
+20 are automated white-box tests (`ModuleAQaTest` at service level, `ModuleAWebQaTest` through MockMvc); 2 are
+system-level black-box checks on the running Portal. Every defect below was also reproduced black-box on the running
+system from a fresh `--reset` with a scripted HTTP session. Techniques: boundary value analysis (BVA), equivalence
+partitioning (EP), state transition testing, access-control (IDOR) testing, and configuration and log review.
+
+**Common preconditions.** Automated cases: Spring test context with an empty in-memory database (`IntegrationTest`);
+web cases run through the real Spring Security filter chain (MockMvc). System cases: a fresh start with
+`./start.sh --reset`, seeded accounts (password `Uniplace!2026`).
+
+### 5.1 Users and access (USR)
+
+| Test case ID | Requirement | Module | Level | Technique | Preconditions | Steps | Test data | Expected result | Actual result | Status | Automated test | Issue |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-USR-001 | USR-02 | Users | Service, white-box | BVA (9 and 10 characters) + EP (digit, no digit) | Empty database | Create a user with each password | `abcdefgh1`, `abcdefghij`, `abcdefghi1` | First two refused; third saved | As expected | Pass | `ModuleAQaTest.passwordRuleWhenCreatingAUser` | None |
+| TC-USR-002 | USR-02 | Users | Service, white-box | EP (invalid class on the second entry point) | User with password `Password123` | Change the password to a 10-character password with no digit | `abcdefghij` | Refused: "at least one digit" | Accepted; the user can log in with it | Fail | `ModuleAQaTest.changedPasswordNeedsADigit` (known-defect) | #58 |
+| TC-USR-003 | USR-03 | Users | Web (MockMvc), white-box | EP (letter case of the typed username) + BVA (5 failures) | User `lock.case` | Log in 5 times with a wrong password, typing the username as `Lock.Case` | `Lock.Case`, wrong password | Account locked after the 5th failure | Not locked: the failures are not counted; on the running system 10 failures with `Recruiter.GulfBank` did not lock the account | Fail | `ModuleAWebQaTest.failedLoginsWithAnotherLetterCaseStillLock` (known-defect) | #57 |
+| TC-USR-004 | USR-03 | Users | Web (MockMvc), white-box | State transition (unlocked to locked) | User `lock.exact` | Log in 5 times with a wrong password (exact username), then once with the correct password | `lock.exact` | Correct password refused: `/login?error=locked` | As expected | Pass | `ModuleAWebQaTest.lockedAccountRefusesTheCorrectPassword` | None |
+| TC-USR-005 | USR-04 | Users | Web (MockMvc), white-box; confirmed black-box | State transition (logged in to logged out) | Logged-in coordinator session | Open `/dashboard`; post to `/account/logout` (the Log out button); open `/dashboard` with the same session cookie | the old session cookie | Redirect to the login page | `/dashboard` still answers 200 | Fail | `ModuleAWebQaTest.logoutEndsTheSession` (known-defect) | #56 |
+| TC-USR-006 | USR-05 | Applications | Web (MockMvc), white-box; confirmed black-box | Access-control (IDOR) test | Application of student A on a QTech posting | Student B opens `/applications/{id}` | — | Access denied, nothing revealed | 200 with the other student's name and motivation letter | Fail | `ModuleAWebQaTest.studentCannotViewAnotherStudentsApplication` (known-defect) | #62 |
+| TC-USR-007 | USR-05 | Applications | Web (MockMvc), white-box; confirmed black-box | Access-control (IDOR) test | As TC-USR-006 | A recruiter of Gulf Bank opens the application of a QTech posting | — | Access denied | 200 with the application | Fail | `ModuleAWebQaTest.otherCompanysRecruiterCannotViewTheApplication` (known-defect) | #62 |
+| TC-USR-008 | USR-05 | Students | Web (MockMvc), white-box; confirmed black-box | Access-control (IDOR) test | Student with a CV and no application to Gulf Bank | A Gulf Bank recruiter opens `/documents/{id}` | — | Access denied | Allowed (the file is served; 404 in the test only because no file is on disk) | Fail | `ModuleAWebQaTest.recruiterCannotDownloadAnUnrelatedStudentsDocument` (known-defect) | #61 |
+| TC-USR-009 | USR-05 | Students | Web (MockMvc), white-box | Access-control (IDOR) test, control case | As TC-USR-008 | Another student opens `/documents/{id}` | — | 403 | As expected | Pass | `ModuleAWebQaTest.studentCannotDownloadAnotherStudentsDocument` | None |
+| TC-USR-010 | USR-04 | Users | Configuration review, white-box | Checklist review | — | Read `server.servlet.session.timeout` in `application.properties` | — | 30 minutes | `30m` | Pass | `ModuleAQaTest.sessionTimeoutIsThirtyMinutes` | None |
+| TC-USR-011 | USR-05, SEC-05 | Users | System, black-box | Access-control, direct URL | Fresh `--reset` | As `student.omar`, open `/coordinator/students/1`; post to `/student/profile` with an extra `gpa=4.00` field | — | 403; GPA stays 1.85 | 403; GPA stays 1.85 | Pass | — | None |
+
+### 5.2 Students (STU)
+
+| Test case ID | Requirement | Module | Level | Technique | Preconditions | Steps | Test data | Expected result | Actual result | Status | Automated test | Issue |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-STU-001 | STU-01 | Students | Service, white-box | BVA (7, 8, 9 digits) + EP (duplicate) | Empty database | Create students with each number, then repeat the 8-digit number | `2099000`, `209900001`, `20990001` twice | 7 and 9 digits refused; 8 digits saved; duplicate refused | As expected | Pass | `ModuleAQaTest.studentNumberRule` | None |
+| TC-STU-002 | STU-01 | Students | Service, white-box | BVA (GPA 0.00, 4.00 and just outside; credits 0, 140 and just outside) | Empty database | Create students with each GPA and credits | GPA −0.01, 0.00, 4.00, 4.01; credits −1, 0, 140, 141 | Inside accepted, outside refused | As expected | Pass | `ModuleAQaTest.gpaAndCreditsBoundaries` | None |
+| TC-STU-003 | STU-03 | Students | Service, white-box | BVA (1.99 and 2.00) | Empty database | Create two students | GPA 1.99, 2.00 | PROBATION, GOOD | As expected | Pass | `ModuleAQaTest.standingWhenTheStudentIsCreated` | None |
+| TC-STU-004 | STU-03 | Students | Service, white-box; confirmed black-box | State transition (GPA change to standing) | Student with GPA 3.40 (GOOD) | Coordinator updates the GPA to 1.50, then to 3.00 | 1.50, 3.00 | PROBATION, then GOOD | Stays GOOD after 1.50 (the coordinator page and the student's profile both show Good) | Fail | `ModuleAQaTest.standingIsRecomputedWhenTheGpaChanges` (known-defect) | #59 |
+| TC-STU-005 | STU-02 | Students | Web (MockMvc), white-box | Negative test (parameter tampering) | Student account | Post the profile form with an extra `gpa=4.00`; post to the coordinator student page as a student | `gpa=4.00` | GPA unchanged; coordinator page answers 403 | As expected | Pass | `ModuleAWebQaTest.studentCannotChangeAcademicFields` | None |
+| TC-STU-006 | STU-04, APP-04 | Students | Service, white-box; confirmed black-box | State transition (no document to document uploaded) | Student without documents | Read the documents sent to the eligibility check, upload a CV, read them again | CV `cv.pdf` | The second read contains the CV | Still empty; on the running system the student stays "not eligible" after uploading both documents, while a student who uploaded before the first application is accepted | Fail | `ModuleAQaTest.uploadedDocumentReachesTheEligibilityCheck` (known-defect) | #60 |
+| TC-STU-007 | STU-04, SEC-06 | Students | System, black-box | BVA (2 MB + 1 byte), EP (type), error guessing (file name) | Fresh `--reset`, a new student | Upload a CV of 2,097,162 bytes; a text file named `.pdf`; a PDF named `../../evil<b>.pdf` | see steps | First two refused with the reason; third stored under a sanitised name | "The CV must be at most 2 MB"; "The CV must be a PDF file"; stored as `evil_b_.pdf` | Pass | `DocumentServiceTest` (vendor) covers the same rules | None |
+
+### 5.3 Security checks (SEC)
+
+| Test case ID | Requirement | Module | Level | Technique | Preconditions | Steps | Test data | Expected result | Actual result | Status | Automated test | Issue |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TC-SEC-A01 | SEC-02 | Security | Web (MockMvc), white-box; confirmed black-box | Security test (missing token), compared with a sibling form | Coordinator logged in | Post `/coordinator/users` without a CSRF token; post `/coordinator/settings` without a token | `shortlist.threshold=61` | Both refused | Users form refused; Settings form accepted and the threshold changed to 61 | Fail | `ModuleAWebQaTest.settingsFormNeedsACsrfToken` (known-defect) | #63 |
+| TC-SEC-A02 | SEC-03 | Security | Configuration review, white-box; confirmed black-box | Checklist review + error guessing | Fresh `--reset`, any logged-in user | Read `server.error.*` in `application.properties`; open `/documents/abc` | `abc` as a document id | An error page without trace, class names or messages with internals | The page prints the exception class and a full stack trace with 76 lines naming `org.springframework` classes | Fail | `ModuleAQaTest.errorPagesHideInternalDetails` (known-defect) | #64 |
+| TC-SEC-A03 | SEC-04 | Security | Web (MockMvc), white-box; confirmed black-box | Log inspection | Coordinator logged in | Save an API key in Settings; read the application log | `ai.apiKey=sk-test-SECRET1234` | The key is not in the log | The log line `Setting ai.apiKey changed from '' to 'sk-test-SECRET1234'` | Fail | `ModuleAWebQaTest.apiKeyIsNotWrittenToTheLog` (known-defect) | #65 |
+| TC-SEC-A04 | SEC-01 | Security | Service, white-box | Review of stored values | Empty database | Create two users with the same password | `Password123` | Two different hashes, both bcrypt | As expected | Pass | `ModuleAQaTest.passwordHashesAreSalted` | None |
+
+### 5.4 Module A traceability
+
+| Requirement | Test cases | Issues |
+| --- | --- | --- |
+| USR-02 | TC-USR-001, TC-USR-002 | #58 |
+| USR-03 | TC-USR-003, TC-USR-004 | #57 |
+| USR-04 | TC-USR-005, TC-USR-010 | #56 |
+| USR-05, SEC-05 | TC-USR-006 to TC-USR-009, TC-USR-011 | #61, #62 |
+| STU-01 | TC-STU-001, TC-STU-002 | None |
+| STU-02 | TC-STU-005 | None |
+| STU-03 | TC-STU-003, TC-STU-004 | #59 |
+| STU-04, APP-04 | TC-STU-006 | #60 |
+| STU-04, SEC-06 | TC-STU-007 | None |
+| SEC-01 | TC-SEC-A04 | None |
+| SEC-02 | TC-SEC-A01 | #63 |
+| SEC-03 | TC-SEC-A02 | #64 |
+| SEC-04 | TC-SEC-A03 | #65 |
+
+Not tested in Module A: USR-01 (the role model is fixed by the code and the seed), the 30-minute inactivity expiry
+itself (only the configured value is checked, TC-USR-010) and SEC-07 (covered by Module B's #13).
 
 # Module C Test Cases — Interviews, Offers, Notifications, Admin & Non-Functional
 

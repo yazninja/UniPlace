@@ -10,6 +10,7 @@ test case it implements (`docs/test-cases.md`) and the requirement ID it checks.
 | --- | --- | --- | --- | --- |
 | Vendor tests + QA regression tests | Unit and service integration (white-box) | Branch and statement checks, BVA, EP, decision tables, state transitions | `portal/src/test` | `cd portal && ./mvnw test` |
 | QA known-defect tests | Service and web layer (white-box) | Requirement-based oracles that fail on confirmed defects | `portal/src/test`, tag `known-defect` | `cd portal && ./mvnw test -Dqa.defects -Dmaven.test.failure.ignore=true` |
+| Module A tests (Users and Students) | Service and web layer (white-box) | BVA, EP, state transitions, access-control (IDOR), configuration and log review | `portal/src/test/java/com/halcyon/uniplace/service/ModuleAQaTest.java`, `.../web/ModuleAWebQaTest.java` | `cd portal && ./mvnw test -Dtest='ModuleA*'` (passing cases) and `./mvnw test -Dqa.defects -Dtest='ModuleA*' -Dmaven.test.failure.ignore=true` (known defects) |
 | Engine API tests | API (black-box) against the real Engine | EP, BVA, decision tables, negative tests against `engine/openapi.yaml` | `portal/src/test/java/com/halcyon/uniplace/engine/EngineApiTest.java`, `EngineContractQaTest.java` | Start the Engine (below), then `cd portal && ./mvnw test -Dtest='Engine*Test'` |
 | Engine performance | Non-functional (PERF-02) | Latency percentiles over 20 requests | `tests/api/engine_perf.py` | Start the Engine, then `python3 tests/api/engine_perf.py` |
 | AI Assistant evaluation | AI / integration | Repeated runs against properties that must always hold | `tests/ai-eval/` | See `tests/ai-eval/README.md` |
@@ -58,6 +59,22 @@ is still written.
 | `ApplicationsQaTest.suspendedCompanyFrozen` (TC-COM-005) | COM-02 | Suspended company's applications not frozen |
 | `ModuleBSecurityQaTest.otherCompanyUpdateDenied` (TC-SEC-B02) | POS-05, SEC-05 | Another company's posting can be overwritten |
 | `ModuleBSecurityQaTest.companyNameEscapedOnPostingList` (TC-SEC-B03) | SEC-07 | Stored XSS through the company name |
+
+Module A known-defect tests (`ModuleAQaTest` and `ModuleAWebQaTest`, 11 tests, no Engine needed):
+
+| Test | Requirement | Defect |
+| --- | --- | --- |
+| `ModuleAQaTest.changedPasswordNeedsADigit` (TC-USR-002) | USR-02 | Password change accepts a password without a digit (#58) |
+| `ModuleAWebQaTest.failedLoginsWithAnotherLetterCaseStillLock` (TC-USR-003) | USR-03 | Failed logins typed in another letter case are not counted (#57) |
+| `ModuleAWebQaTest.logoutEndsTheSession` (TC-USR-005) | USR-04 | Log out does not end the server session (#56) |
+| `ModuleAWebQaTest.studentCannotViewAnotherStudentsApplication` (TC-USR-006) | USR-05 | Any student can open any application (#62) |
+| `ModuleAWebQaTest.otherCompanysRecruiterCannotViewTheApplication` (TC-USR-007) | USR-05 | Any recruiter can open any application (#62) |
+| `ModuleAWebQaTest.recruiterCannotDownloadAnUnrelatedStudentsDocument` (TC-USR-008) | USR-05 | Any recruiter can download any student's document (#61) |
+| `ModuleAQaTest.standingIsRecomputedWhenTheGpaChanges` (TC-STU-004) | STU-03 | Standing not recomputed when the GPA is updated (#59) |
+| `ModuleAQaTest.uploadedDocumentReachesTheEligibilityCheck` (TC-STU-006) | STU-04, APP-04 | Eligibility check keeps using the old document list (#60) |
+| `ModuleAWebQaTest.settingsFormNeedsACsrfToken` (TC-SEC-A01) | SEC-02 | Settings form accepted without a CSRF token (#63) |
+| `ModuleAQaTest.errorPagesHideInternalDetails` (TC-SEC-A02) | SEC-03 | Error pages print the stack trace (#64) |
+| `ModuleAWebQaTest.apiKeyIsNotWrittenToTheLog` (TC-SEC-A03) | SEC-04 | API key written to the log in clear (#65) |
 
 Engine known-defect tests (`EngineContractQaTest`, need the Engine running; skipped otherwise):
 
@@ -111,6 +128,9 @@ then follows the numbered steps in the issue. Dates in the issues are relative t
 | 01/12/2026 | `./mvnw test -Dtest=EngineContractQaTest` (Engine running) | 40 | 40 | 0 | Passing contract cases |
 | 01/12/2026 | `./mvnw test -Dqa.defects -Dtest=EngineContractQaTest -Dmaven.test.failure.ignore=true` | 14 | 0 | 14 | Engine known-defect tests fail as designed |
 | 01/12/2026 | `python3 tests/api/engine_perf.py` | 3 cases | 2 | 1 | Rank 200: p95 1,091 ms (limit 500); rank 500: 22.1 s |
+| 02/12/2026 | `./mvnw test -Dtest='ModuleA*'` | 9 | 9 | 0 | Module A passing cases (6 service, 3 web) |
+| 02/12/2026 | `./mvnw test -Dqa.defects -Dtest='ModuleA*' -Dmaven.test.failure.ignore=true` | 11 | 0 | 11 | Module A known-defect tests fail as designed (4 service, 7 web) |
+| 02/12/2026 | `./mvnw test` (Engine running) | 238 | 236 | 2 | Whole suite including Module A; the 2 failures are still ENG-05 and ENG-12 in `EngineApiTest` (Engine defects #50 and #51) |
 
 # UniPlace Test Suites
 

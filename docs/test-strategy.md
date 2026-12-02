@@ -52,6 +52,29 @@ The split avoids two people testing the same behaviour twice and lets each modul
   `tests/README.md`).
 - **Test cases:** `docs/test-cases.md`, section 2 (53 cases, every one traced to a requirement ID).
 
+### Module A: Users and Students (owner: Erin Chavez)
+
+- **Scope:** USR-02 to USR-05 and STU-01 to STU-04, with the non-functional requirements that sit on the same
+  screens: SEC-01 to SEC-04 and SEC-06 (hashes, CSRF, error pages, secrets in logs, uploads), plus the document
+  handling that APP-04 relies on.
+- **Risks that drove it:** someone logging in who should not be able to (lock-out, sessions), one user reading
+  another user's record or documents, student data that is wrong when the Portal decides (standing, documents), and
+  secrets leaving the system (logs, error pages).
+- **Approach:** reverse engineering first. For every rule the code was read for the place where it is enforced,
+  then its *sibling* was compared: creating a user versus changing a password, the edit form versus the save request,
+  the form that checks the token versus the form that does not, the Log out button versus Spring's own logout.
+  Each candidate was then confirmed on the running system from a fresh `--reset` with a scripted HTTP session
+  (and a control case that behaves correctly) before it was reported, and automated as a white-box test.
+- **Techniques:** boundary value analysis (password length, student number, GPA, credits, five failed logins),
+  equivalence partitioning (username letter case, password classes, roles), state transition testing (logged in to
+  logged out, unlocked to locked, GPA change to standing, no document to document), access-control (IDOR) testing,
+  and configuration and log review.
+- **Levels and tools:** service-level tests (JUnit 5, Spring Boot test context, H2), web-level tests (MockMvc
+  through the real Spring Security chain, the same style as `SecurityTest`), `OutputCaptureExtension` to read the
+  log, and `curl` with a cookie jar for the running system. No new library was added.
+- **Oracle:** the Requirements. Tests that expose a confirmed defect are tagged `known-defect`, as in Module B.
+- **Test cases:** `docs/test-cases.md`, section 5 (22 cases, every one traced to a requirement ID).
+
 ## Test levels, techniques and tools, and why
 
 - **API level (black-box):** `java.net.http.HttpClient` + JUnit 5, calling the real Engine jar. No WireMock:
@@ -114,6 +137,16 @@ kept output and rejected output.
   rule (this split Yazle's ENG-05 result into two separate defects, #45 and #50); (2) added a performance check
   (PERF-02, `tests/api/engine_perf.py`), because latency is only visible at the API level; (3) cross-checked the
   Engine contract against the Requirements, which exposed a specification gap (public holidays, #49).
+- **2026-12-02 (Erin):** Took over Module A (Users and Students, with SEC-01 to SEC-06), which no one on the team had
+  covered: the module list in `docs/ron-test-strategy.md` names people who are not in this repository, so it was
+  not used as a source for roles. Added a *sibling comparison* to the reverse engineering step (compare the create path
+  with the change path, the form with the save, the form with the token and the form without). Why: the Module B
+  review showed that defects sit where two entry points to one rule are written separately, and Module A has many of
+  them (password create and change, the two logout routes, the settings form). Every candidate was confirmed on
+  the running system with a control case that behaves correctly, to separate a real defect from a wrong request.
+  Two checks were added that the other modules did not need: reading the application log with
+  `OutputCaptureExtension` (SEC-04) and a configuration review of `application.properties` (SEC-03, USR-04).
+
 
 # UniPlace Acceptance Test Strategy
 
