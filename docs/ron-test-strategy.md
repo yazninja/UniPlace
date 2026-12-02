@@ -25,16 +25,9 @@
 - **In Scope:** Functional and non-functional requirements in Sections 1–3, with primary test-case design focus on Module C (`INT-01..05`, `OFF-01..07`, `NOT-01..05`, `ADM-01..05`) plus `PERF` and `USA` checks.
 - **Out of Scope:** Exhaustive OS/browser matrix combinations (`COMP-01`), live external SMTP delivery beyond non-blocking failure handling (`NOT-05`), and unagreed edits to vendor source code.
 
-## 3. Primary Modules & Rationale
-
-- **Sahar (`track-sahar-arch-ai`):** Architecture, AI Assistant (`AI-01..11`), Reliability/Maintainability (`REL`, `MAINT`), AI usage log, Report Q1 & Use of AI.
-- **Ameera (`track-ameera-users-students`):** Module A (`USR-01..05`, `STU-01..04`), Security (`SEC-01..07`), Portal white-box tests (`portal/src/test`), Report Q3/Q4.
-- **Farah (`track-farah-postings-apps`):** Module B (`COM-01..03`, `POS-01..07`, `APP-01..10`) & Engine black-box API tests, Report Q5 & Lessons Learned.
-- **Ronna (`track-ronna-interviews-offers`):** Module C (`INT-01..05`, `OFF-01..07`, `NOT-01..05`, `ADM-01..05`), `docs/test-strategy.md`, JaCoCo coverage (`MAINT-01`) & `tests/README.md`, 1,000-record load checks (`ADM-05`, `PERF-01`), and Report Q2.
-
 Module C is prioritized because offers combine deadlines, seat limits, cascading state changes, and allowance math; interviews depend on time windows, overlaps, and timezones; and admin/notifications control runtime settings, reporting, synthetic load data, and outbox delivery.
 
-## 4. Test Levels, Techniques, and Tools
+## 3. Test Levels, Techniques, and Tools
 
 | Test Level | Techniques Applied | Tools Chosen | Rationale & Rejected Alternatives |
 | :--- | :--- | :--- | :--- |
